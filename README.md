@@ -16,4 +16,12 @@ To download a file, open its link and use the download button. The remote contro
 - [Samsung app](iptv-player/README.md), in `iptv-player/`
 - [Android app](android-tv/source/README.md), in `android-tv/source/`
 
-The Android signing key is deliberately not in this repository. Keep it backed up separately: every Android update must be signed with the same key.
+The Android signing key is not in this repository. If you fork the Android app, sign it with your own key; your build can't install as an update over the original.
+
+## Licence
+
+The project's own code is under the [MIT licence](LICENSE). Bundled third-party parts keep their own licences:
+
+- Barlow and Righteous fonts: SIL Open Font License ([Samsung app copies](iptv-player/vendor/fonts), [Android app copies](android-tv/source/licenses))
+- fflate: MIT, by Arjun Barrett ([licence](iptv-player/vendor/fflate.LICENSE))
+- The Android app also includes open-source libraries under their own licences: AndroidX and Media3, Gson, and Glide.
