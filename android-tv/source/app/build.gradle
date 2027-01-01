@@ -12,8 +12,8 @@ android {
         applicationId 'com.julesfreetv.player'
         minSdk 23
         targetSdk 36
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
     signingConfigs {
         release {
@@ -35,9 +35,14 @@ android {
             if (keyFile.exists()) signingConfig signingConfigs.release
         }
     }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }
+    // libwg-quick is only for rooted devices. Compressed libraries keep the download small.
+    packaging { jniLibs { useLegacyPackaging = true; excludes += '**/libwg-quick.so' } }
     testOptions { unitTests { includeAndroidResources = true } }
 }
+
+// Unit tests merge their own manifest, which cannot carry the overrideLibrary line from the app's manifest.
+androidComponents { beforeVariants(selector().withBuildType('debug')) { it.minSdk = 24 } }
 
 dependencies {
     def media3 = '1.11.2'
@@ -48,6 +53,9 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'com.github.bumptech.glide:glide:4.16.0'
+    implementation 'com.wireguard.android:tunnel:1.0.20260102'
+    implementation 'com.google.zxing:core:3.5.3'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     testImplementation 'androidx.test:core:1.6.1'

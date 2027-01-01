@@ -71,6 +71,9 @@ public class Repo {
     public int queueIndex;
     public Item selected;
 
+    /** True while the app waits for the VPN. Nothing is loaded from the provider until it is cleared. */
+    public boolean hold;
+
     public Repo(Context c) {
         app = c.getApplicationContext();
         prefs = app.getSharedPreferences("tv", Context.MODE_PRIVATE);
@@ -174,7 +177,7 @@ public class Repo {
 
     /** Loads channels straight away. Movies and series load when their page is first opened. */
     public void start() {
-        if (source == null) return;
+        if (source == null || hold) return;
         final Source s = source;
         background(() -> store.marks(s.id, "fav"), (r, e) -> { if (r != null && s == source) { favourites = r; changed(); } });
         load(Item.LIVE, false);
@@ -192,7 +195,7 @@ public class Repo {
     public boolean isLoading(int type) { return loading[type]; }
 
     public void load(int type, boolean force) {
-        if (source == null || loading[type] || (catalogs[type] != null && !force)) return;
+        if (source == null || hold || loading[type] || (catalogs[type] != null && !force)) return;
         final Source s = source;
         final int ep = epoch;
         final boolean xt = s.isXtream();
@@ -239,7 +242,7 @@ public class Repo {
     }
 
     public void loadGuide(boolean force) {
-        if (source == null || guideLoading || catalogs[0] == null) return;
+        if (source == null || hold || guideLoading || catalogs[0] == null) return;
         final Source s = source;
         final int ep = epoch;
         final String url = s.epg.isEmpty() ? playlistEpg : s.epg;

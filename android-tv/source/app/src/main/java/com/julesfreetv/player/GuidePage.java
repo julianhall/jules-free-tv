@@ -78,6 +78,7 @@ final class GuidePage implements MainActivity.Page {
         if (c != shown) { shown = c; category = null; group.setText("All channels"); if (c != null) grid.setChannels(c.items); }
         if (r.source == null) message.show("No playlist yet", "Add a playlist and its guide will show up here.", "Add playlist",
                 () -> a.startActivity(new android.content.Intent(a, SourceActivity.class)));
+        else if (c == null && r.hold) message.show("Connecting to the VPN…", "", null, null);
         else if (c == null) message.show(r.errors[0] == null ? "Loading channels…" : "Could not load channels", r.errors[0] == null ? "" : r.errors[0],
                 r.errors[0] == null ? null : "Try again", () -> r.load(0, true));
         else if (c.items.isEmpty()) message.show("No channels in this playlist", "", null, null);

@@ -99,6 +99,7 @@ final class BrowsePage implements MainActivity.Page {
         String what = type == Item.LIVE ? "channels" : type == Item.MOVIE ? "movies" : "series";
         if (r.source == null) message.show("No playlist yet", "Add your provider's login or M3U link to start watching.", "Add playlist",
                 () -> a.startActivity(new Intent(a, SourceActivity.class)));
+        else if (c == null && r.hold) message.show("Connecting to the VPN…", "Channels load once it is on.", null, null);
         else if (c == null && r.errors[type] != null) message.show("Could not load " + what, r.errors[type], "Try again", () -> r.load(type, true));
         else if (c == null) message.show("Loading " + what + "…", "", null, null);
         else if (c.items.isEmpty()) message.show("No " + what + " in this playlist", "", null, null);
@@ -177,7 +178,7 @@ final class BrowsePage implements MainActivity.Page {
         Message(android.content.Context c) {
             view = Ui.column(c);
             view.setGravity(Gravity.CENTER);
-            view.addView(title = Ui.text(c, 24, Ui.TEXT, true));
+            view.addView(title = Ui.text(c, 24, Ui.TEXT, true), Ui.lp(Ui.WRAP, Ui.WRAP));
             text = Ui.text(c, 16, Ui.MUTED, false);
             text.setGravity(Gravity.CENTER);
             text.setMaxWidth(Ui.dp(c, 460));

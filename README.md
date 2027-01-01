@@ -9,9 +9,9 @@ Find your device, then follow its steps. To download a file from GitHub, open it
 | Your device | File to install |
 |---|---|
 | [Samsung TV](#samsung-tv) (built for the 2021 Frame) | [JulesFreeTV.wgt](iptv-player/dist/JulesFreeTV.wgt) |
-| [Fire TV Stick, Fire TV Cube or Fire TV](#fire-tv-stick-fire-tv-cube-or-fire-tv) ([some newer sticks can't run it](#check-your-fire-tv-model-first)) | [JulesFreeTV-1.0.apk](android-tv/JulesFreeTV-1.0.apk) |
-| [Android TV or Google TV](#android-tv-or-google-tv), Android 6 or later | [JulesFreeTV-1.0.apk](android-tv/JulesFreeTV-1.0.apk) |
-| [Android phone or tablet](#android-phone-or-tablet), Android 6 or later | [JulesFreeTV-1.0.apk](android-tv/JulesFreeTV-1.0.apk) |
+| [Fire TV Stick, Fire TV Cube or Fire TV](#fire-tv-stick-fire-tv-cube-or-fire-tv) ([some newer sticks can't run it](#check-your-fire-tv-model-first)) | [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) |
+| [Android TV or Google TV](#android-tv-or-google-tv), Android 6 or later | [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) |
+| [Android phone or tablet](#android-phone-or-tablet), Android 6 or later | [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) |
 
 ## Samsung TV
 
@@ -63,7 +63,7 @@ On a TV with Fire TV built in, **My Fire TV** is called **Device & Software** he
 5. Enter this address exactly, including capital letters, and select **Go**:
 
    ```
-   https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.0.apk
+   https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk
    ```
 
    Amazon's Fire TV phone app has a keyboard, which is easier than typing with the remote.
@@ -74,7 +74,7 @@ On a TV with Fire TV built in, **My Fire TV** is called **Device & Software** he
 
 ## Android TV or Google TV
 
-1. Put [JulesFreeTV-1.0.apk](android-tv/JulesFreeTV-1.0.apk) on a USB stick, or send it from a phone with an app such as Send Files to TV.
+1. Put [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) on a USB stick, or send it from a phone with an app such as Send Files to TV.
 2. Open it on the TV with a file manager app.
 3. The TV asks whether to allow apps from this source. Allow it, go back, and choose Install.
 4. Open Jules's Free TV and enter the server address, username and password from your TV provider, or your M3U link.
@@ -83,7 +83,23 @@ The Downloader app also works here, with the same address as in the Fire TV step
 
 ## Android phone or tablet
 
-Download the [APK file](android-tv/JulesFreeTV-1.0.apk) and open it, allow installs from that app when asked, and choose Install.
+Download the [APK file](android-tv/JulesFreeTV-1.1.apk) and open it, allow installs from that app when asked, and choose Install.
+
+## Use a VPN (Android and Fire TV)
+
+The app has its own VPN switch, for Android 7 or Fire OS 6 and later. It works with NordVPN, and with any provider that offers WireGuard files. It uses your own VPN subscription.
+
+1. In the app, open **Settings > VPN > Add a server**. Leave that screen open.
+2. On a phone or computer, log in to your Nord Account and choose **NordVPN**. Under **Advanced settings**, choose **Set up NordVPN manually**. Pick a country and server, choose **WireGuard**, and download the file.
+3. On the same Wi-Fi, scan the code on the TV, or type the address shown under the steps. Choose the file and select **Send to TV**.
+4. On the TV, choose **Turn VPN on**. The first time, Android asks for permission. Choose OK.
+
+Repeat the steps to add more countries. Two settings are worth knowing:
+
+- **Connect when the app opens** waits for the VPN before loading anything from your TV provider.
+- **Use the VPN for** is set to this app only. Change it to cover the whole device.
+
+Android runs one VPN at a time, so turning this on switches off the NordVPN app, and the other way round. Treat the file like a password, because it contains your private VPN key. It is sent over your home network without encryption, so don't use this step on public Wi-Fi.
 
 ## Android and Fire TV remote buttons
 
@@ -120,4 +136,4 @@ The project's own code is under the [MIT licence](LICENSE). Bundled third-party 
 
 - Barlow and Righteous fonts: SIL Open Font License ([Samsung app copies](iptv-player/vendor/fonts), [Android app copies](android-tv/source/licenses))
 - fflate: MIT, by Arjun Barrett ([licence](iptv-player/vendor/fflate.LICENSE))
-- The Android app also includes open-source libraries under their own licences: AndroidX and Media3, Gson, and Glide.
+- The Android app also includes open-source libraries under their own licences: AndroidX and Media3, Gson, Glide, ZXing, and the WireGuard tunnel library. WireGuard is a registered trademark of Jason A. Donenfeld.
