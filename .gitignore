@@ -1,0 +1,13 @@
+# Signing keys and credentials never go in this repository
+signing/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+local.properties
+node_modules/
+.gradle/
+build/
+.DS_Store

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jules’s Free TV preview</title>
+<meta name="claude:search" content="Clickable preview of an IPTV player for a Samsung TV, with sample channels, a channel guide, movies, series, search and settings. Use the on-screen remote, a keyboard or the mouse. Dark teal with marigold highlights.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/*APP_CSS*/
+body { margin: 0; min-height: 100vh; background: #e4ddcc; color: #0c1a1c; font: 400 17px/1.45 Barlow, sans-serif; color-scheme: light; }
+.room { max-width: 1500px; margin: 0 auto; padding: 28px 20px 40px; }
+.tv { position: relative; width: 100%; padding-top: 56.25%; background: #0c1a1c; }
+.frame { border: 14px solid #6b4a2f; box-shadow: 0 18px 40px rgba(40, 25, 10, .35); }
+.set { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.desk { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin-top: 30px; }
+.remote { display: flex; align-items: center; background: #0c1a1c; padding: 16px 22px; border-radius: 44px; margin: 0 20px 20px; }
+.remote button, .hang { font: 600 16px/1 Barlow, sans-serif; color: #f5efe0; background: #1d373b; border: 0; cursor: pointer; min-width: 48px; min-height: 48px; }
+.remote button { border-radius: 24px; padding: 0 14px; margin: 3px; }
+.remote button:hover, .hang:hover { background: #2b4a4e; } button:focus-visible { outline: 3px solid #ff5a4e; outline-offset: 2px; }
+.pad { display: grid; grid-template-columns: 54px 54px 54px; margin: 0 14px; } .pad .okk { background: #ffb627; color: #0c1a1c; }
+.col { display: flex; flex-direction: column; }
+.words { max-width: 460px; margin: 0 20px 20px; } .words p { margin: 0 0 12px; }
+.hang { padding: 0 20px; }
+@media (max-width: 600px) { .room { padding: 12px 8px 30px; } .frame { border-width: 7px; } .remote { padding: 12px; margin: 0 0 20px; } .pad { margin: 0 6px; grid-template-columns: 50px 50px 50px; } }
+</style>
+</head>
+<body>
+<div class="room">
+  <div class="frame"><div class="tv"><div class="set">
+    <div id="app"><div id="video"></div><div id="shell"></div><div id="player"></div><div id="dialogs"></div><div id="toasts"></div></div>
+  </div></div></div>
+  <div class="desk">
+    <div class="remote" aria-label="Remote control">
+      <div class="col"><button data-k="back">Back</button><button data-k="guide">Guide</button><button data-k="playpause" aria-label="Play or pause">Play</button></div>
+      <div class="pad"><i></i><button data-k="up" aria-label="Up">▲</button><i></i><button data-k="left" aria-label="Left">◀</button><button class="okk" data-k="ok">OK</button><button data-k="right" aria-label="Right">▶</button><i></i><button data-k="down" aria-label="Down">▼</button><i></i></div>
+      <div class="col"><button data-k="chup">CH +</button><button data-k="chdown">CH −</button></div>
+    </div>
+    <div class="words">
+      <p>Use the remote, arrow keys with Enter and Esc, or click the screen. The channels, listings and films are samples, and a real provider login only works on the TV.</p>
+      <button class="hang" id="hang">Freeze the stream</button>
+      <p id="hangsay" style="margin-top:12px">Play a channel, then press this to see the player notice and restart it.</p>
+    </div>
+  </div>
+</div>
+<!--APP_SCRIPTS-->
+<script>
+{
+  document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => IP.ui.press(b.dataset.k)));
+  const say = document.getElementById('hangsay');
+  document.getElementById('hang').addEventListener('click', () => {
+    if (!IP.player.cur || IP.player.status !== 'playing') { say.textContent = 'Play a channel first.'; return; }
+    const n = IP.player.restarts, t = Date.now();
+    IP.player.engine.freeze();
+    say.textContent = 'The stream has frozen. Watching for it to be noticed…';
+    const w = setInterval(() => {
+      if (IP.player.restarts > n && IP.player.status === 'playing') { clearInterval(w); say.textContent = 'Noticed and restarted after ' + Math.round((Date.now() - t) / 1000) + ' seconds. You can change the wait in Settings.'; }
+      else if (Date.now() - t > 40000) clearInterval(w);
+    }, 200);
+  });
+}
+</script>
+</body>
+</html>

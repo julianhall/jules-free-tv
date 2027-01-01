@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The name people see. The launcher banner image carries it too: see design/banner.html. -->
+    <string name="app_name">Jules\'s Free TV</string>
+    <color name="bg">#0C1A1C</color>
+    <color name="panel">#13272A</color>
+    <color name="raised">#1D383C</color>
+    <color name="accent">#FFB627</color>
+    <color name="text">#F5EFE0</color>
+    <color name="muted">#9DB3B2</color>
+    <color name="live">#FF5A4E</color>
+    <style name="Theme.Tv" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorPrimary">@color/panel</item>
+        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35" xmlns:tools="http://schemas.android.com/tools">true</item>
+    </style>
+</resources>

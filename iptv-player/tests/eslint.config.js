@@ -1,0 +1,2 @@
+const g={};for(const n of ['IP','window','document','localStorage','indexedDB','XMLHttpRequest','fetch','TextDecoder','AbortController','ReadableStream','setTimeout','clearTimeout','setInterval','Image','atob','escape','Promise','location','navigator','innerWidth','innerHeight','addEventListener','webapis','tizen','fflate','Uint8Array'])g[n]='readonly';g.IP='writable';
+module.exports=[{files:['**/*.js'],languageOptions:{ecmaVersion:5,sourceType:'script',globals:g},rules:{'no-undef':2,'no-unused-vars':[1,{vars:'local',args:'none'}]}}];
