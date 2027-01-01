@@ -14,7 +14,7 @@
   };
   var DEF = {
     clock24: true, format: 'ts', epgDays: 2, epgHours: 12, epgShift: 0, buffer: 5,
-    autoplay: false, stall: 8, aspect: 0, catState: {}, pin: '', showVod: true, hintSeen: false
+    autoplay: false, stall: 8, reload: true, aspect: 0, catState: {}, pin: '', showVod: true, hintSeen: false
   };
   S.settings = function () {
     var s = S.get('settings', null);

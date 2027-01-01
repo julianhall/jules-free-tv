@@ -41,6 +41,7 @@
       for (var i = -12; i <= 12; i++) sh.push([i, i ? (i > 0 ? '+' : '\u2212') + Math.abs(i) + (Math.abs(i) === 1 ? ' hour' : ' hours') : 'None']);
       a.push(choice('Shift guide times', 'epgShift', sh));
       a.push(choice('Restart a frozen stream after', 'stall', [[5, '5 seconds'], [8, '8 seconds'], [15, '15 seconds'], [30, '30 seconds']]));
+      a.push(choice('Reload live TV after an interruption', 'reload', [[true, 'On'], [false, 'Off']]));
       if (L.api === 'xtream') a.push(choice('Live stream format', 'format', [['ts', 'MPEG-TS (faster channel changes)'], ['hls', 'HLS (steadier on slow networks)']]));
       a.push(choice('Buffer before playing', 'buffer', [[4, '4 seconds'], [5, '5 seconds'], [8, '8 seconds'], [12, '12 seconds']]));
       a.push(choice('When the app opens', 'autoplay', [[false, 'Show the channel list'], [true, 'Play the last channel']]));
@@ -48,6 +49,7 @@
       a.push({ label: 'PIN', value: function () { return S.settings().pin ? 'On' : 'Off'; }, go: pin });
       a.push(choice('Movies and Series', 'showVod', [[true, 'Shown'], [false, 'Hidden']], function () { H.show('settings'); }));
       a.push(choice('Clock', 'clock24', [[true, '24-hour'], [false, '12-hour']]));
+      a.push({ label: 'Playback log', value: function () { return ''; }, go: function () { UI.menu({ title: 'Playback log', text: IP.player.log.slice(-16).join('\n') || 'Nothing has played yet.', items: [{ label: 'Close' }] }); } });
       a.push({ label: 'About', value: function () { return 'Version ' + IP.brand.version; }, go: about });
       return a;
     }

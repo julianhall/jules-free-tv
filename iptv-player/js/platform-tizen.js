@@ -10,7 +10,7 @@
   function quiet(fn) { try { return fn(); } catch (e) { return undefined; } }
 
   IP.engines.avplay = function (cb) {
-    var E = {}, gen = 0, obj = null, r = [0, 0, 1920, 1080], mode = 0, now = 0, picked = {};
+    var E = {}, gen = 0, obj = null, r = [0, 0, 1920, 1080], mode = 0, now = 0, picked = {}, adaptive = false;
     function state() { return quiet(function () { return av.getState(); }) || 'NONE'; }
     function live() { var s = state(); return s === 'PLAYING' || s === 'PAUSED'; }
     function size() {
@@ -30,7 +30,7 @@
         obj.type = 'application/avplayer';
         document.getElementById('video').appendChild(obj);
       }
-      now = o.at || 0; picked = {};
+      now = o.at || 0; picked = {}; adaptive = /\.m3u8|\.mpd/i.test(o.url);
       try {
         av.open(o.url);
         av.setListener({
@@ -40,7 +40,7 @@
           oncurrentplaytime: mine(function (t) { now = +t; }),
           onstreamcompleted: mine(function () { cb.state('ended'); }),
           onevent: function () {},
-          onerror: mine(function (e) { cb.error(reason(e)); }),
+          onerror: mine(function (e) { cb.error(reason(e), String(e)); }),
           onsubtitlechange: mine(function (ms, text) { cb.subtitle(String(text || ''), +ms); })
         });
         size(); method();
@@ -50,13 +50,13 @@
         if (o.ua) quiet(function () { av.setStreamingProperty('USER_AGENT', o.ua); });
         av.prepareAsync(mine(function () {
           function start() {
-            try { av.play(); cb.state('playing'); } catch (e) { cb.error(reason(e.name)); }
+            try { av.play(); cb.state('playing'); } catch (e) { cb.error(reason(e.name), e.name); }
           }
           size();
           if (o.at > 0) quiet(function () { av.seekTo(Math.floor(o.at), mine(start), mine(start)); }) ;
           else start();
-        }), mine(function (e) { cb.error(reason(e && (e.name || e))); }));
-      } catch (e) { cb.error(reason(e.name)); }
+        }), mine(function (e) { cb.error(reason(e && (e.name || e)), String(e && (e.name || e))); }));
+      } catch (e) { cb.error(reason(e.name), e.name); }
     };
     function reason(e) {
       e = String(e || '');
@@ -76,6 +76,18 @@
     /* Read from the player as well as the event, so a missed event cannot look like a frozen stream. */
     E.time = function () { var t = live() ? +quiet(function () { return av.getCurrentTime(); }) || 0 : 0; return t || now; };
     E.duration = function () { return live() ? +quiet(function () { return av.getDuration(); }) || 0 : 0; };
+    /* Adaptive streams change size on their own, so their format says nothing. */
+    E.format = function () {
+      if (adaptive || !live()) return '';
+      var v = '', a = '';
+      (quiet(function () { return av.getCurrentStreamInfo(); }) || []).forEach(function (t) {
+        var x = quiet(function () { return JSON.parse(t.extra_info); });
+        if (!x) return;
+        if (t.type === 'VIDEO' && +x.Width > 0) v = x.Width + 'x' + x.Height + ' ' + (x.fourCC || '');
+        if (t.type === 'AUDIO' && +x.sample_rate > 0 && !('AUDIO' in picked)) a = ' ' + x.sample_rate + '/' + x.channels;
+      });
+      return v && v + a;
+    };
     E.tracks = function () {
       if (!live()) return [];
       var all = quiet(function () { return av.getTotalTrackInfo(); }) || [], cur = quiet(function () { return av.getCurrentStreamInfo(); }) || [], on = {}, n = {}, out = [];

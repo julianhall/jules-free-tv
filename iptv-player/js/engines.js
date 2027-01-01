@@ -9,7 +9,8 @@
  *   engine(cb) returns a video engine
  * An engine has open({url, live, ua, at}), stop(), pause(), play(), seek(ms), time(), duration(),
  * tracks() -> [{type:'AUDIO'|'TEXT', index, label, on}], setTrack(type, index|-1), aspect(0..2), rect(x, y, w, h).
- * It reports through cb.state('playing'|'buffering'|'ended'), cb.error(message) and cb.subtitle(text, ms).
+ * Optionally format() -> a short text naming the picture and sound format, '' if unknown or if it may change normally.
+ * It reports through cb.state('playing'|'buffering'|'ended'), cb.error(message, code) and cb.subtitle(text, ms).
  */
 (function () {
   'use strict';
@@ -18,7 +19,7 @@
 
   /* Moving test card for the built-in sample channels. */
   IP.engines.demo = function (cb) {
-    var box = null, t0 = 0, base = 0, run = false, dur = 0, r = [0, 0, 1920, 1080], timer, E = {};
+    var box = null, t0 = 0, base = 0, run = false, dur = 0, fmt = '', r = [0, 0, 1920, 1080], timer, E = {};
     function time() { return base + (run ? Date.now() - t0 : 0); }
     function size() {
       if (!box) return;
@@ -36,7 +37,7 @@
       box.appendChild(card);
       document.getElementById('video').appendChild(box);
       size();
-      base = o.at || 0; dur = o.live ? 0 : 95 * U.MIN;
+      base = o.at || 0; dur = o.live ? 0 : 95 * U.MIN; fmt = '1920x1080';
       timer = setTimeout(function () { t0 = Date.now(); run = true; cb.state('playing'); }, 500);
     };
     E.stop = function () { clearTimeout(timer); run = false; base = 0; if (box) { box.parentNode.removeChild(box); box = null; } };
@@ -50,6 +51,8 @@
     E.setTrack = function (t, i) { audio = i; };
     E.aspect = function () {};
     E.rect = function (x, y, w, h) { r = [x, y, w, h]; size(); };
+    E.format = function () { return fmt; };
+    E.standIn = function () { fmt = '1280x720'; }; /* used by the tests */
     E.freeze = function () { base = time(); run = false; }; /* used by the tests */
     return E;
   };

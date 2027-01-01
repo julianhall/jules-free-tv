@@ -2,10 +2,15 @@
 (function () {
   'use strict';
   var U = IP.util, S = IP.store, P = IP.player = { full: false, cur: null, status: 'idle', restarts: 0 };
-  var WAIT = [0, 1000, 2000, 4000, 8000, 15000, 30000], OPEN_LIMIT = 20000;
+  /* The first wait gives the provider time to release the old connection; many accounts allow only one or two. */
+  var WAIT = [1000, 2000, 3000, 5000, 8000, 15000], OPEN_LIMIT = 20000, REOPEN_LIMIT = 12000, GAPS = [0, 10000, 20000, 40000, 60000, 120000];
   var eng, engName = '', root, ui = {}, w = {}, list = [], listName = '', lastCh = null, digits = '', timers = {}, mode = '', seekTo = null, subGen = 0;
 
   function timer(name, fn, ms) { clearTimeout(timers[name]); timers[name] = fn ? setTimeout(fn, ms) : 0; }
+
+  /* Recent playback events, shown in Settings so a problem on the TV can be read back. Never holds addresses or logins. */
+  P.log = [];
+  function note(text) { P.log.push(U.clock(Date.now()) + ':' + U.pad(new Date().getSeconds()) + '  ' + text); if (P.log.length > 60) P.log.shift(); }
 
   /* ---- engine and recovery ---- */
   function engine() {
@@ -13,7 +18,7 @@
     if (eng && engName === want) return eng;
     if (eng) eng.stop();
     engName = want;
-    var cb = { state: onState, error: function (m) { w.reason = m; recover(m); }, subtitle: subtitle };
+    var cb = { state: onState, error: function (m, code) { if (code) note('Player error ' + code); w.reason = m; recover(m); }, subtitle: subtitle };
     return (P.engine = eng = want === 'demo' ? IP.engines.demo(cb) : IP.platform.engine(cb));
   }
   function setStatus(s) { P.status = s; drawStatus(); IP.emit('player'); }
@@ -24,8 +29,12 @@
       if (!P.cur.live) finished(); else recover('The stream ended.');
       return;
     }
-    if (s === 'buffering' && P.status !== 'buffering' && P.status !== 'opening') { w.since = now; setStatus('buffering'); }
+    if (s === 'buffering' && P.status !== 'buffering' && P.status !== 'opening') { w.since = now; note('Buffering'); setStatus('buffering'); }
     if (s === 'playing' && P.status !== 'playing') {
+      if (P.status === 'buffering') {
+        note('Buffering ended after ' + Math.round((now - w.since) / 1000) + ' s');
+        if (now - w.since > 1000 && now - w.openedAt > 6000) hiccup('buffering');
+      } else note('Playing');
       w.played = w.move = now;
       eng.aspect(S.settings().aspect);
       setStatus('playing');
@@ -37,7 +46,7 @@
     var c = P.cur, e = engine();
     timer('retry');
     w.openedAt = w.since = w.move = Date.now();
-    w.last = -1; w.moved = 0; w.played = 0;
+    w.last = -1; w.moved = 0; w.played = 0; w.lag = 0; w.tick = 0; w.hiccup = '';
     P.paused = false;
     setStatus('opening');
     place();
@@ -47,37 +56,79 @@
     savePosition();
     if (P.cur && eng) eng.stop();
     P.cur = cur; seekTo = null; subtitle('');
-    w = { url: 0, fails: 0, pos: at || 0 };
+    w = { url: 0, fails: 0, pos: at || 0, soft: 0, softAt: 0 };
+    note(cur.live ? 'Opening channel ' + cur.ch.num : 'Opening a recording or film');
     begin(at);
   }
   /*
-   * Runs twice a second. A stream counts as frozen when its clock stops, when buffering never ends, or when it never
-   * starts. The clock test only applies once the clock has been seen moving, since a few streams never report one.
+   * Runs twice a second. A stream counts as frozen when its clock falls behind real time by the limit, when buffering
+   * never ends, or when it never starts. Falling behind, rather than standing still, also catches a clock that twitches
+   * during endless buffering. It only applies once the clock has been seen moving, since a few streams never report one.
    */
   function watch() {
     if (!P.cur || P.paused || P.status === 'waiting' || P.status === 'idle') return;
     var now = Date.now(), t = eng.time(), limit = S.settings().stall * 1000;
+    var real = w.tick ? now - w.tick : 0, step = w.last >= 0 ? t - w.last : 0;
+    w.tick = now;
+    if (P.cur.live && w.moved > 4 && (step < -2000 || step > real + 5000)) hiccup('clock jump');
+    w.lag = Math.max(0, w.lag + real - 2 * U.clamp(step, 0, real));
     if (t !== w.last) { if (w.last >= 0 && P.status === 'playing') w.moved++; w.last = t; w.move = now; if (!P.cur.live && t > 0) w.pos = P.time(); }
     if (P.status === 'playing' && w.fails && now - w.played > 15000 && now - w.move < 2000) w.fails = 0;
-    var frozen = P.status === 'opening' ? now - w.openedAt > OPEN_LIMIT :
-      P.status === 'buffering' ? now - w.since > limit && now - w.move > limit :
-        w.moved > 1 && now - w.move > limit;
-    if (!frozen) return;
+    if (w.moved > 4) w.good = w.url;
+    var frozen = P.status === 'opening' ? now - w.openedAt > (w.good === undefined ? OPEN_LIMIT : REOPEN_LIMIT) :
+      P.status === 'buffering' ? now - w.since > limit && (w.moved < 2 || w.lag > limit / 2) :
+        w.moved > 1 && w.lag > limit;
+    if (!frozen) { if (P.cur.live && P.status === 'playing') standIn(now); return; }
     var d = P.duration();
     if (!P.cur.live && d && P.time() > d - 3000) { finished(); return; }
     recover(P.status === 'opening' ? 'The stream did not start.' : 'The stream froze.');
   }
+  /*
+   * When a channel drops, some providers keep the connection open and send a stand-in video ("the stream will resume
+   * shortly"). To the player that is a healthy stream, and it never switches back on that connection. An app cannot see
+   * the picture, so this looks for the traces of the switch: a long buffering pause, a jump in the clock, or a picture
+   * or sound format that differs from the channel's own. Any of these opens a fresh connection, as Reload stream does.
+   * The gaps between attempts grow, and a format that keeps coming back is accepted as the channel's new one.
+   */
+  function hiccup(why) {
+    if (!P.cur || !P.cur.live || !S.settings().reload || w.hiccup) return;
+    w.hiccup = why;
+    note('Possible stand-in video: ' + why);
+  }
+  function standIn(now) {
+    if (!S.settings().reload) return;
+    var sig = now - w.played > 3000 && eng.format ? eng.format() : '';
+    if (sig) {
+      if (!w.sig) { if (now - w.played > 8000 && !w.hiccup) { w.sig = sig; note('Format ' + sig); } }
+      else if (sig !== w.sig) {
+        if (w.odd >= 8) { w.sig = sig; w.odd = 0; w.hiccup = ''; note('Accepted new format ' + sig); } else hiccup('format ' + sig);
+      } else w.odd = 0;
+    }
+    if (w.soft && !w.hiccup && now - w.softAt > 300000) w.soft = 0;
+    if (!w.hiccup || now - w.softAt < GAPS[Math.min(w.soft, GAPS.length - 1)]) return;
+    if (w.hiccup.indexOf('format') === 0) w.odd = (w.odd || 0) + 1;
+    w.soft++; w.softAt = now;
+    w.reason = 'The channel was interrupted.';
+    P.restarts++;
+    note('Reloading the stream');
+    reopen(1000);
+  }
+  function reopen(ms) {
+    eng.stop();
+    setStatus('waiting');
+    timer('retry', function () { begin(w.pos); }, ms);
+  }
   function recover(why) {
     if (!P.cur || P.status === 'waiting') return;
     w.reason = why;
-    if (!w.moved) w.url++; /* never played: try the provider's other format */
+    /* Try the provider's other format only while none has worked. Once one has, stay with it. */
+    if (w.good === undefined) w.url++; else w.url = w.good;
     w.fails++;
     P.restarts++;
-    eng.stop();
-    setStatus('waiting');
-    timer('retry', function () { begin(w.pos); }, WAIT[Math.min(w.fails - 1, WAIT.length - 1)]);
+    note(why + ' Restart ' + w.fails);
+    reopen(WAIT[Math.min(w.fails - 1, WAIT.length - 1)]);
   }
-  P.retry = function () { if (P.cur) { eng.stop(); P.status = 'idle'; w.fails = 0; begin(w.pos); } };
+  P.retry = function () { if (P.cur) { eng.stop(); P.status = 'idle'; w.fails = 0; w.sig = ''; w.odd = 0; note('Reload stream pressed'); begin(w.pos); } };
 
   function savePosition() {
     var c = P.cur;
@@ -161,7 +212,7 @@
   P.pause = function (on) {
     if (!P.cur || P.status === 'waiting' || P.status === 'opening' || on === P.paused) return;
     P.paused = on;
-    w.move = w.since = Date.now();
+    w.move = w.since = Date.now(); w.lag = w.tick = 0;
     if (on) { eng.pause(); savePosition(); } else if (P.cur.live && Date.now() - w.pausedAt > 30000) begin(0); else eng.play();
     if (on) w.pausedAt = Date.now();
     drawStatus(); showBar(on ? 0 : 3000);
@@ -175,7 +226,7 @@
       var t = seekTo, c = P.cur;
       seekTo = null;
       if (!c) return;
-      w.move = w.since = Date.now();
+      w.move = w.since = Date.now(); w.lag = 0;
       w.pos = t;
       if (c.seekByUrl) {
         c.offset = Math.floor(t / 60000) * 60000;
@@ -228,8 +279,8 @@
     U.toggle(ui.status, 'open', s === 'opening' || s === 'buffering' || s === 'waiting' || !!(P.paused && P.cur));
     if (P.paused) { e.appendChild(U.el('div', 'big', 'Paused')); return; }
     e.appendChild(U.el('div', 'spinner'));
-    if (w.fails > 5) { U.add(e, U.el('div', 'big', w.reason), U.el('p', '', 'Trying again every 30 seconds. Press OK to try now.')); return; }
-    if (w.fails) e.appendChild(U.el('div', 'big', s === 'waiting' ? w.reason + ' Restarting\u2026' : 'Restarting\u2026'));
+    if (w.fails > 5) { U.add(e, U.el('div', 'big', w.reason), U.el('p', '', 'Trying again every 15 seconds. Press OK to try now.')); return; }
+    if (w.fails || (s === 'waiting' && w.reason)) e.appendChild(U.el('div', 'big', s === 'waiting' ? w.reason + ' Restarting\u2026' : 'Restarting\u2026'));
   }
   function showBar(ms) {
     drawBar();

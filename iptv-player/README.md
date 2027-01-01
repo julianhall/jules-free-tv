@@ -15,6 +15,7 @@ Plain ES5 and CSS, with no build step for the app itself. Colours are at the top
 
 - `node tools/build.js` writes the TV package and the browser preview to `dist/`.
 - `node tests/run.js [folder]` runs the app in Chrome against a stand-in provider and a strict stand-in for AVPlay.
+- `node tests/interrupt.js` covers dropped channels, stand-in videos and failed reconnects.
 - `node tests/old-engine.js <chromium>` repeats the main steps on an old Chromium, such as 76.
 
 Bundled: fflate (MIT), and the Righteous and Barlow fonts (SIL Open Font License).
