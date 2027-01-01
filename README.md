@@ -4,14 +4,14 @@ An IPTV player with a channel guide that downloads its own listings. You sign in
 
 ## Install it
 
-Find your device, then follow its steps. To download a file from GitHub, open its link and use the download button.
+Find your device, then follow its steps. The file links download straight away.
 
 | Your device | File to install |
 |---|---|
-| [Samsung TV](#samsung-tv) (built for the 2021 Frame) | [JulesFreeTV.wgt](iptv-player/dist/JulesFreeTV.wgt) |
-| [Fire TV Stick, Fire TV Cube or Fire TV](#fire-tv-stick-fire-tv-cube-or-fire-tv) ([some newer sticks can't run it](#check-your-fire-tv-model-first)) | [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) |
-| [Android TV or Google TV](#android-tv-or-google-tv), Android 6 or later | [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) |
-| [Android phone or tablet](#android-phone-or-tablet), Android 6 or later | [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) |
+| [Samsung TV](#samsung-tv) (built for the 2021 Frame) | [JulesFreeTV.wgt](https://github.com/julianhall/jules-free-tv/raw/main/iptv-player/dist/JulesFreeTV.wgt) |
+| [Fire TV Stick, Fire TV Cube or Fire TV](#fire-tv-stick-fire-tv-cube-or-fire-tv) ([some newer sticks can't run it](#check-your-fire-tv-model-first)) | [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) |
+| [Android TV or Google TV](#android-tv-or-google-tv), Android 6 or later | [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) |
+| [Android phone or tablet](#android-phone-or-tablet), Android 6 or later | [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) |
 
 ## Samsung TV
 
@@ -20,7 +20,7 @@ You need a Windows, Mac or Linux computer on the same network as the TV, and a f
 1. **Find your computer's IP address.** It looks like 192.168.1.20.
 2. **Turn on Developer Mode on the TV.** Open Apps, then App Settings, and enter 12345 with the remote or the on-screen keypad. Switch Developer Mode on, type your computer's IP address, and press OK.
 3. **Restart the TV.** Unplug it for 15 seconds, or hold the power button until it restarts. "Develop Mode" now shows at the top of Apps.
-4. **Install the app.** Download Apps2Samsung from https://github.com/Jellyfin2Samsung/Samsung-Jellyfin-Installer, a free community tool that is not made by Samsung. Open it, pick your TV, choose your own file, and select the [JulesFreeTV.wgt](iptv-player/dist/JulesFreeTV.wgt) file from this page. Sign in to Samsung when it asks.
+4. **Install the app.** Download Apps2Samsung from https://github.com/Jellyfin2Samsung/Samsung-Jellyfin-Installer, a free community tool that is not made by Samsung. Open it, pick your TV, choose your own file, and select the [JulesFreeTV.wgt](https://github.com/julianhall/jules-free-tv/raw/main/iptv-player/dist/JulesFreeTV.wgt) file from this page. Sign in to Samsung when it asks.
 5. **Open Jules's Free TV** from Apps and enter your server address, username and password. An M3U link works too.
 
 If the TV is not found, check the IP address from step 2. Some TVs show it reversed, and typing it reversed fixes that.
@@ -74,7 +74,7 @@ On a TV with Fire TV built in, **My Fire TV** is called **Device & Software** he
 
 ## Android TV or Google TV
 
-1. Put [JulesFreeTV-1.1.apk](android-tv/JulesFreeTV-1.1.apk) on a USB stick, or send it from a phone with an app such as Send Files to TV.
+1. Put [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) on a USB stick, or send it from a phone with an app such as Send Files to TV.
 2. Open it on the TV with a file manager app.
 3. The TV asks whether to allow apps from this source. Allow it, go back, and choose Install.
 4. Open Jules's Free TV and enter the server address, username and password from your TV provider, or your M3U link.
@@ -83,7 +83,7 @@ The Downloader app also works here, with the same address as in the Fire TV step
 
 ## Android phone or tablet
 
-Download the [APK file](android-tv/JulesFreeTV-1.1.apk) and open it, allow installs from that app when asked, and choose Install.
+Download the [APK file](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) and open it, allow installs from that app when asked, and choose Install.
 
 ## Use a VPN (Android and Fire TV)
 
