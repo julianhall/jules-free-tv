@@ -7,7 +7,8 @@ An IPTV player with a channel guide that downloads its own listings. You sign in
 | Your device | Instructions | File to install |
 |---|---|---|
 | Samsung TV (built for the 2021 Frame) | [Samsung install steps](iptv-player/INSTALL.md) | [JulesFreeTV.wgt](iptv-player/dist/JulesFreeTV.wgt) |
-| Android TV, Google TV, Fire TV, Android phone or tablet | [Android install steps](android-tv/INSTALL.md) | [JulesFreeTV-1.0.apk](android-tv/JulesFreeTV-1.0.apk) |
+| Fire TV Stick, Fire TV Cube or Fire TV ([some newer sticks can't run it](android-tv/INSTALL.md#check-your-model-first)) | [Fire TV install steps](android-tv/INSTALL.md#on-a-fire-tv-stick-fire-tv-cube-or-fire-tv) | [JulesFreeTV-1.0.apk](android-tv/JulesFreeTV-1.0.apk) |
+| Android TV, Google TV, Android phone or tablet | [Android install steps](android-tv/INSTALL.md) | [JulesFreeTV-1.0.apk](android-tv/JulesFreeTV-1.0.apk) |
 
 To download a file, open its link and use the download button. The remote control buttons are listed at the end of the Samsung steps and partway through the Android ones.
 
