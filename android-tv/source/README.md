@@ -4,6 +4,7 @@ Native Android app (Java, Media3 ExoPlayer). Runs on Android 6 or later: Android
 
 - `app/src/main/java/com/julesfreetv/player/core/`: playlist, Xtream, XMLTV guide and hang detection. Plain Java, no Android.
 - `app/src/main/java/com/julesfreetv/player/`: screens, player and storage.
+- `Vpn.java`, `VpnActivity.java`, `VpnAddActivity.java`: the built-in VPN, using WireGuard's Android library (Apache 2.0). It needs Android 7; on Android 6 the option is hidden.
 - `design/`: source of the launcher banner, icon and wordmark. Run `render.js` after changing `art.html`.
 
 ## Build

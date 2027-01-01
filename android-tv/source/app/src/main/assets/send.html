@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send to Jules's Free TV</title>
+<style>body{margin:0;background:#0C1A1C;color:#F5EFE0;font:17px/1.5 system-ui,sans-serif}main{max-width:34rem;margin:0 auto;padding:2rem 1.25rem}h1{font-size:1.6rem;margin:0 0 .5rem}p{color:#9DB3B2;margin:.5rem 0 1.25rem}
+label{display:block;margin:1rem 0 .4rem}input,textarea{width:100%;box-sizing:border-box;background:#13272A;color:inherit;border:2px solid #1D383C;border-radius:8px;padding:.8rem;font:inherit}textarea{height:9rem;font:14px/1.4 monospace}
+button{margin-top:1.25rem;width:100%;padding:.9rem;border:0;border-radius:8px;background:#FFB627;color:#0C1A1C;font:600 1.05rem system-ui,sans-serif}:focus-visible{outline:3px solid #FFB627;outline-offset:2px}#m{color:#F5EFE0;min-height:1.5em}</style>
+<main><h1>Send a VPN file to your TV</h1><p>Choose the WireGuard file (.conf) you downloaded from your VPN provider. It goes straight to your TV over your home network.</p>
+<label for="f">WireGuard file</label><input id="f" type="file"><label for="t">Or paste its contents</label><textarea id="t" spellcheck="false" autocomplete="off"></textarea>
+<button id="b">Send to TV</button><p id="m" role="status"></p></main>
+<script>var $=function(i){return document.getElementById(i)},m=$('m');
+function send(n,x){m.textContent='Sending…';fetch(location.pathname+'?name='+encodeURIComponent(n),{method:'POST',body:x}).then(function(r){return r.text()}).then(function(t){m.textContent=t}).catch(function(){m.textContent='Could not reach the TV. Keep the page open on your TV and use the same Wi-Fi.'})}
+$('b').onclick=function(){var f=$('f').files[0];if(f){if(f.size>65536){m.textContent='That file is too big to be a WireGuard file.';return}var r=new FileReader();r.onload=function(){send(f.name,r.result)};r.readAsText(f)}else if($('t').value.trim())send('',$('t').value);else m.textContent='Choose a file first.'}</script></html>

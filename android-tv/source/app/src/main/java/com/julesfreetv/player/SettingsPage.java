@@ -35,6 +35,11 @@ final class SettingsPage implements MainActivity.Page {
             add("Update channels", r.isLoading(0) ? "Updating…" : r.errors[0] != null ? r.errors[0] : "", () -> r.load(0, true));
             add("Update guide", r.guideLoading ? "Downloading…" : r.guideStatus, () -> r.loadGuide(true));
         }
+        if (Vpn.available()) {
+            Vpn v = App.vpn;
+            add("VPN", v.status == Vpn.Status.ON ? "On  ·  " + v.current.name : v.status == Vpn.Status.CONNECTING ? "Connecting…" : v.current == null ? "Not set up" : "Off",
+                    () -> a.startActivity(new Intent(a, VpnActivity.class)));
+        }
         int[] secs = {5, 10, 20, 30};
         int hang = r.prefs.getInt("hang", 10);
         add("Restart a hung stream after", hang + " seconds", () -> choose("Restart a hung stream after", new String[]{"5 seconds", "10 seconds", "20 seconds", "30 seconds"},

@@ -58,7 +58,7 @@ import java.util.Map;
  * opened again: live channels rejoin at the live moment, movies carry on from where they stopped.
  */
 @OptIn(markerClass = UnstableApi.class)
-public class PlayerActivity extends Activity implements Player.Listener {
+public class PlayerActivity extends Activity implements Player.Listener, Vpn.Listener {
     private static final int MOVIE_TRIES = 8;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -205,6 +205,7 @@ public class PlayerActivity extends Activity implements Player.Listener {
         super.onStart();
         if (isFinishing() || queue.isEmpty()) return;
         started = true;
+        App.vpn.listen(this);
         open(index);
         handler.postDelayed(tick, 1000);
     }
@@ -212,11 +213,15 @@ public class PlayerActivity extends Activity implements Player.Listener {
     @Override protected void onStop() {
         super.onStop();
         started = false;
+        App.vpn.unlisten(this);
         save();
         resume = true; // coming back to a movie carries on where it was
         handler.removeCallbacksAndMessages(null);
         release();
     }
+
+    /** Playing on without a VPN the viewer had on would not be what they chose. The home screen asks what to do. */
+    @Override public void onVpnChanged() { if (App.vpn.dropped) finish(); }
 
     private void release() {
         if (player == null) return;

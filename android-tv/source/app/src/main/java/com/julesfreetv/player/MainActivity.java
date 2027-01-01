@@ -21,7 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /** The home screen: a menu on the left and the chosen page beside it. */
-public class MainActivity extends Activity implements Repo.Listener {
+public class MainActivity extends Activity implements Repo.Listener, Vpn.Listener {
     interface Page {
         View view();
         void update();
@@ -36,7 +36,8 @@ public class MainActivity extends Activity implements Repo.Listener {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Page[] pages = new Page[PAGES.length];
     private FrameLayout body;
-    private TextView clock;
+    private TextView clock, vpnBadge;
+    private boolean waiting, started;
     private ListPane<String[]> menu;
     private int page = -1;
 
@@ -67,6 +68,9 @@ public class MainActivity extends Activity implements Repo.Listener {
         menu.onClick = (s, i) -> { open(i); focusBody(); };
         side.addView(menu, Ui.gap(this, Ui.FILL, 0, 0, 20));
         ((LinearLayout.LayoutParams) menu.getLayoutParams()).weight = 1;
+        vpnBadge = Ui.line(this, 14, Ui.ACCENT, true);
+        vpnBadge.setPadding(Ui.dp(this, 14), 0, 0, Ui.dp(this, 6));
+        side.addView(vpnBadge);
         clock = Ui.text(this, 18, Ui.MUTED, false);
         clock.setPadding(Ui.dp(this, 14), 0, 0, Ui.dp(this, 8));
         side.addView(clock);
@@ -78,17 +82,69 @@ public class MainActivity extends Activity implements Repo.Listener {
         root.addView(body, bp);
         setContentView(root);
 
+        // Set before any page opens, because opening a page starts loading from the provider.
+        App.repo.hold = waiting = App.vpn.auto() && App.vpn.status != Vpn.Status.ON;
         open(b == null ? 0 : b.getInt("page"));
         menu.focus();
         App.repo.listen(this);
-        App.repo.start();
+        App.vpn.listen(this);
+        if (waiting) vpnFirst(); else App.repo.start();
+        onVpnChanged();
         if (App.repo.sources.isEmpty()) startActivity(new Intent(this, SourceActivity.class));
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page", page); }
-    @Override protected void onStart() { super.onStart(); handler.post(minute); onRepoChanged(); }
-    @Override protected void onStop() { super.onStop(); handler.removeCallbacks(minute); }
-    @Override protected void onDestroy() { super.onDestroy(); App.repo.unlisten(this); }
+    @Override protected void onStart() { super.onStart(); started = true; handler.post(minute); onRepoChanged(); dropped(); }
+    @Override protected void onStop() { super.onStop(); started = false; handler.removeCallbacks(minute); }
+    @Override protected void onDestroy() { super.onDestroy(); App.repo.unlisten(this); App.vpn.unlisten(this); }
+
+    // "Connect when the app opens": nothing is fetched from the provider until the VPN is on, or the viewer says to go on without it.
+
+    private void vpnFirst() {
+        App.repo.hold = waiting = true;
+        Intent ask = null;
+        try {
+            ask = App.vpn.permission();
+            if (ask != null) startActivityForResult(ask, 1);
+        } catch (RuntimeException e) { vpnFailed("This device does not allow VPN apps."); return; }
+        if (ask == null) App.vpn.connect();
+    }
+
+    @Override protected void onActivityResult(int r, int result, Intent d) {
+        super.onActivityResult(r, result, d);
+        if (r != 1) return;
+        if (result == RESULT_OK) App.vpn.connect(); else vpnFailed("Android has not been given permission to use the VPN.");
+    }
+
+    /** The VPN was cut off from outside while in use: stop and ask, rather than carry on without it. */
+    private void dropped() {
+        if (!App.vpn.dropped || waiting) return;
+        App.vpn.dropped = false;
+        App.repo.hold = waiting = true;
+        vpnFailed(App.vpn.error);
+    }
+
+    private void release() { App.repo.hold = waiting = false; App.repo.start(); onRepoChanged(); }
+
+    private void vpnFailed(String why) {
+        if (isFinishing() || isDestroyed()) return;
+        AlertDialog q = new AlertDialog.Builder(this).setTitle("The VPN is not on").setMessage(why).setCancelable(false)
+                .setPositiveButton("Try again", (d, w) -> vpnFirst())
+                .setNeutralButton("Continue without VPN", (d, w) -> release())
+                .setNegativeButton("Close app", (d, w) -> finish()).show();
+        q.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
+    }
+
+    @Override public void onVpnChanged() {
+        Vpn v = App.vpn;
+        if (started) dropped();
+        vpnBadge.setText(v.status == Vpn.Status.ON ? "VPN on" : v.status == Vpn.Status.CONNECTING ? "VPN…" : "");
+        vpnBadge.setVisibility(v.status == Vpn.Status.OFF ? View.GONE : View.VISIBLE);
+        if (waiting && v.status == Vpn.Status.ON) release();
+        else if (waiting && v.status == Vpn.Status.OFF && !v.error.isEmpty()) vpnFailed(v.error);
+        else if (!waiting && v.status == Vpn.Status.ON && App.repo.catalogs[0] == null) App.repo.start(); // it may only be reachable through the VPN
+        onRepoChanged();
+    }
 
     void open(int i) {
         if (pages[i] == null) {
