@@ -9,9 +9,9 @@ Find your device, then follow its steps. The file links download straight away.
 | Your device | File to install |
 |---|---|
 | [Samsung TV](#samsung-tv) (built for the 2021 Frame) | [JulesFreeTV.wgt](https://github.com/julianhall/jules-free-tv/raw/main/iptv-player/dist/JulesFreeTV.wgt) |
-| [Fire TV Stick, Fire TV Cube or Fire TV](#fire-tv-stick-fire-tv-cube-or-fire-tv) ([some newer sticks can't run it](#check-your-fire-tv-model-first)) | [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) |
-| [Android TV or Google TV](#android-tv-or-google-tv), Android 6 or later | [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) |
-| [Android phone or tablet](#android-phone-or-tablet), Android 6 or later | [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) |
+| [Fire TV Stick, Fire TV Cube or Fire TV](#fire-tv-stick-fire-tv-cube-or-fire-tv) ([some newer sticks can't run it](#check-your-fire-tv-model-first)) | [JulesFreeTV-1.2.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.2.apk) |
+| [Android TV or Google TV](#android-tv-or-google-tv), Android 6 or later | [JulesFreeTV-1.2.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.2.apk) |
+| [Android phone or tablet](#android-phone-or-tablet), Android 6 or later | [JulesFreeTV-1.2.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.2.apk) |
 
 ## Samsung TV
 
@@ -63,7 +63,7 @@ On a TV with Fire TV built in, **My Fire TV** is called **Device & Software** he
 5. Enter this address exactly, including capital letters, and select **Go**:
 
    ```
-   https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk
+   https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.2.apk
    ```
 
    Amazon's Fire TV phone app has a keyboard, which is easier than typing with the remote.
@@ -74,7 +74,7 @@ On a TV with Fire TV built in, **My Fire TV** is called **Device & Software** he
 
 ## Android TV or Google TV
 
-1. Put [JulesFreeTV-1.1.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) on a USB stick, or send it from a phone with an app such as Send Files to TV.
+1. Put [JulesFreeTV-1.2.apk](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.2.apk) on a USB stick, or send it from a phone with an app such as Send Files to TV.
 2. Open it on the TV with a file manager app.
 3. The TV asks whether to allow apps from this source. Allow it, go back, and choose Install.
 4. Open Jules's Free TV and enter the server address, username and password from your TV provider, or your M3U link.
@@ -83,7 +83,7 @@ The Downloader app also works here, with the same address as in the Fire TV step
 
 ## Android phone or tablet
 
-Download the [APK file](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.1.apk) and open it, allow installs from that app when asked, and choose Install.
+Download the [APK file](https://github.com/julianhall/jules-free-tv/raw/main/android-tv/JulesFreeTV-1.2.apk) and open it, allow installs from that app when asked, and choose Install.
 
 ## Use a VPN (Android and Fire TV)
 
@@ -122,6 +122,8 @@ In lists, hold OK to add something to favourites.
 ## If a stream hangs
 
 The app restarts it by itself after about 10 seconds. You can change that time in Settings.
+
+Some providers switch to a "stream will resume shortly" video when a channel drops, and never switch back. From version 1.2 the Android app looks for signs of that and reloads the channel. To turn this off, change **Settings > Reload interrupted channels**. If a channel still gets stuck, **Settings > Playback log** shows what the app noticed. It contains no logins or addresses.
 
 ## Work on the code
 

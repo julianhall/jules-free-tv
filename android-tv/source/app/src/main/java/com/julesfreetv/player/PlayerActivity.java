@@ -26,12 +26,17 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Timeline;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.Tracks;
+import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.datasource.TransferListener;
 import androidx.media3.exoplayer.DecoderCounters;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
@@ -44,6 +49,7 @@ import androidx.media3.ui.PlayerView;
 
 import com.julesfreetv.player.core.HangDetector;
 import com.julesfreetv.player.core.Item;
+import com.julesfreetv.player.core.StandIn;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,6 +62,7 @@ import java.util.Map;
  *
  * A HangDetector watches the stream once a second. When it says the stream has hung, the stream is
  * opened again: live channels rejoin at the live moment, movies carry on from where they stopped.
+ * A StandIn does the same for a channel the provider has swapped for a "back soon" video.
  */
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerActivity extends Activity implements Player.Listener, Vpn.Listener {
@@ -68,6 +75,10 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
     private String src;
     private ExoPlayer player;
     private HangDetector hang;
+    private StandIn standIn;
+    private int goodVariant; // the stream format that has worked on this channel, or -1
+    private long playedSince;
+    private Arrivals arrivals;
     private boolean forceHls, resume, recorded, gaveUp, started, longOk;
     private long openedAt, lastSave, position = C.TIME_UNSET, seekTo = C.TIME_UNSET;
     private String digits = "", playerIdentity = "";
@@ -82,7 +93,7 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
     private ListPane<String[]> options;
     private final List<Runnable> actions = new ArrayList<>();
 
-    private final Runnable tick = this::tick, hideInfo = this::hideInfo, tuneDigits = this::tuneDigits, commitSeek = this::commitSeek;
+    private final Runnable tick = this::tick, hideInfo = this::hideInfo, tuneDigits = this::tuneDigits, commitSeek = this::commitSeek, reopen = () -> start(true);
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -237,10 +248,13 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
         index = i;
         item = queue.get(i);
         variant = 0;
+        goodVariant = -1;
         forceHls = gaveUp = recorded = false;
         position = seekTo = C.TIME_UNSET;
         openedAt = SystemClock.elapsedRealtime();
         hang = new HangDetector(App.repo.prefs.getInt("hang", 10) * 1000L, openedAt);
+        standIn = new StandIn(openedAt);
+        App.log(live() ? "Opening channel " + item.number : "Opening a film or episode");
         note.setVisibility(View.GONE);
         showInfo();
         if (live() || !resume) { start(false); return; }
@@ -254,6 +268,9 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
     }
 
     private void start(boolean fresh) {
+        handler.removeCallbacks(reopen);
+        standIn.begin(SystemClock.elapsedRealtime());
+        playedSince = 0;
         String identity = item.userAgent + "\n" + item.referrer; // sent with every request, and fixed when a player is made
         if (fresh || !identity.equals(playerIdentity)) release();
         playerIdentity = identity;
@@ -274,7 +291,8 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
     private void createPlayer() {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(item.userAgent.isEmpty() ? App.repo.userAgent() : item.userAgent)
-                .setConnectTimeoutMs(10_000).setReadTimeoutMs(10_000).setAllowCrossProtocolRedirects(true);
+                .setConnectTimeoutMs(10_000).setReadTimeoutMs(10_000).setAllowCrossProtocolRedirects(true)
+                .setTransferListener(arrivals = new Arrivals());
         if (!item.referrer.isEmpty()) { Map<String, String> h = new HashMap<>(); h.put("Referer", item.referrer); http.setDefaultRequestProperties(h); }
         DefaultExtractorsFactory ex = new DefaultExtractorsFactory()
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES);
@@ -300,6 +318,9 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
         long now = SystemClock.elapsedRealtime();
         if (player.getPlaybackState() == Player.STATE_READY && player.isPlaying()) {
             position = player.getCurrentPosition();
+            if (playedSince == 0) playedSince = now;
+            if (now - playedSince > 4_000) goodVariant = variant;
+            if (live() && standIn.tick(now, steadyPosition(), pictureFormat(), soundFormat()) && App.repo.prefs.getBoolean("standin", true)) { reload(); return; }
             if (!recorded && now - openedAt > 10_000) {
                 recorded = true;
                 String k = item.key();
@@ -322,13 +343,65 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
             say("This video stopped and would not restart. Press OK to try again.", 0);
             return;
         }
-        // Try the other stream format on every second failure, in case only one of them is broken.
-        if (n % 2 == 0) variant++;
+        // Until one stream format has worked, try the other on every second failure. After that, stay with the good one.
+        if (goodVariant >= 0) variant = goodVariant; else if (n % 2 == 0) variant++;
+        App.log("Stream stopped. Restart " + n);
         say(n <= 1 ? "The stream stopped. Restarting it…" : "Still trying to restart this stream (try " + n + ")…", 0);
         start(true); // a new player also clears a stuck video decoder
     }
 
+    /** The channel seems to have been swapped for a stand-in video, which only a new connection gets rid of. */
+    private void reload() {
+        App.log("Reloading: " + standIn.reason());
+        say("The channel was interrupted. Reloading it…", 0);
+        spinner.setVisibility(View.VISIBLE);
+        if (goodVariant >= 0) variant = goodVariant;
+        release();
+        hang.begin(SystemClock.elapsedRealtime());
+        handler.postDelayed(reopen, 1000); // many accounts allow one connection, so let the provider close the old one
+    }
+
+    /** Position within the stream itself. The plain position slips back whenever a live playlist drops old segments. */
+    private long steadyPosition() {
+        Timeline t = player.getCurrentTimeline();
+        long p = player.getCurrentPosition();
+        return t.isEmpty() ? p : p - t.getPeriod(player.getCurrentPeriodIndex(), new Timeline.Period()).getPositionInWindowMs();
+    }
+
+    /** Empty when unknown, or when the stream offers several picture sizes and the player switches between them itself. */
+    private String pictureFormat() {
+        for (Tracks.Group g : player.getCurrentTracks().getGroups()) if (g.getType() == C.TRACK_TYPE_VIDEO && g.isSelected() && g.length > 1) return "";
+        VideoSize v = player.getVideoSize();
+        return v.width == 0 ? "" : v.width + "x" + v.height;
+    }
+
+    /** Notices pauses in the data of one player. Called on a loading thread. */
+    private final class Arrivals implements TransferListener {
+        private volatile long last; // 0 while unknown, or while the player itself has stopped asking for data
+        @Override public void onBytesTransferred(DataSource s, DataSpec d, boolean network, int bytes) {
+            long now = SystemClock.elapsedRealtime(), gap = last == 0 ? 0 : now - last;
+            last = now;
+            if (gap > 2_000) handler.post(() -> {
+                // Live playlists arrive a piece at a time, so pauses mean nothing there.
+                if (arrivals != this || player == null || !live() || player.getCurrentManifest() != null) return;
+                App.log("No data for " + gap / 100 / 10f + " s");
+                standIn.dataPaused(now, gap);
+            });
+        }
+        @Override public void onTransferInitializing(DataSource s, DataSpec d, boolean network) { last = 0; }
+        @Override public void onTransferStart(DataSource s, DataSpec d, boolean network) { }
+        @Override public void onTransferEnd(DataSource s, DataSpec d, boolean network) { last = 0; }
+    }
+
+    @Override public void onIsLoadingChanged(boolean loading) { arrivals.last = 0; }
+
+    private String soundFormat() {
+        Format f = player.getAudioFormat();
+        return f == null ? "" : f.sampleMimeType + "/" + f.channelCount + "/" + f.sampleRate;
+    }
+
     @Override public void onPlayerError(PlaybackException e) {
+        App.log("Player error " + e.getErrorCodeName());
         if (e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) forceHls = !forceHls; // may be HLS without the usual ending
         hang.failed(SystemClock.elapsedRealtime());
         if (hang.restarts() > 0) say(reason(e), 0);
@@ -347,6 +420,12 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
     }
 
     @Override public void onPlaybackStateChanged(int s) {
+        long now = SystemClock.elapsedRealtime();
+        if (s == Player.STATE_BUFFERING) standIn.buffering(now);
+        if (s == Player.STATE_READY) {
+            long pause = standIn.playing(now);
+            App.log(pause < 0 ? "Playing" : "Buffered for " + pause / 100 / 10f + " s");
+        }
         spinner.setVisibility(s == Player.STATE_BUFFERING ? View.VISIBLE : View.GONE);
         if (s == Player.STATE_READY && !gaveUp) note.setVisibility(View.GONE);
         if (s != Player.STATE_ENDED) return;
@@ -461,7 +540,7 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
         r.add(new String[]{App.repo.isFavourite(item) ? "Remove from favourites" : "Add to favourites"});
         actions.add(() -> { App.repo.toggleFavourite(item); showOptions(); });
         r.add(new String[]{"Restart stream"});
-        actions.add(() -> { closeSide(); hang.reset(SystemClock.elapsedRealtime()); start(true); });
+        actions.add(() -> { closeSide(); App.log("Restart stream pressed"); hang.reset(SystemClock.elapsedRealtime()); standIn = new StandIn(SystemClock.elapsedRealtime()); start(true); });
         menu(r);
     }
 
@@ -491,6 +570,7 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
             r.add(new String[]{"Off"});
             actions.add(() -> {
                 if (player != null) player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(type, true).build());
+                standIn.begin(SystemClock.elapsedRealtime());
                 closeSide();
             });
         }
@@ -502,6 +582,7 @@ public class PlayerActivity extends Activity implements Player.Listener, Vpn.Lis
             actions.add(() -> {
                 if (player != null) player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(type, false)
                         .setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), t)).build());
+                standIn.soundChanged(SystemClock.elapsedRealtime());
                 closeSide();
             });
         }

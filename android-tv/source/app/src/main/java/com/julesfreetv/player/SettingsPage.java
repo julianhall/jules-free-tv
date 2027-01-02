@@ -44,6 +44,9 @@ final class SettingsPage implements MainActivity.Page {
         int hang = r.prefs.getInt("hang", 10);
         add("Restart a hung stream after", hang + " seconds", () -> choose("Restart a hung stream after", new String[]{"5 seconds", "10 seconds", "20 seconds", "30 seconds"},
                 i -> r.prefs.edit().putInt("hang", secs[i]).apply()));
+        boolean standIn = r.prefs.getBoolean("standin", true);
+        add("Reload interrupted channels", standIn ? "On" : "Off", () -> choose("Reload a channel when it seems to have been interrupted", new String[]{"On", "Off"},
+                i -> r.prefs.edit().putBoolean("standin", i == 0).apply()));
         boolean hls = r.prefs.getBoolean("hls", false);
         add("Live stream format", hls ? "HLS first" : "MPEG-TS first", () -> choose("Live stream format (Xtream logins)", new String[]{"MPEG-TS first (starts faster)", "HLS first (copes better with slow internet)"},
                 i -> r.prefs.edit().putBoolean("hls", i == 1).apply()));
@@ -51,6 +54,8 @@ final class SettingsPage implements MainActivity.Page {
         String[] names = {"Normal", "Large (slow or uneven internet)"};
         add("Buffer", buf == 0 ? "Normal" : "Large", () -> choose("Buffer", names, i -> r.prefs.edit().putInt("buffer", i).apply()));
         add("User agent", r.prefs.getString("ua", "").isEmpty() ? "Default" : r.prefs.getString("ua", ""), this::userAgent);
+        add("Playback log", "", () -> new AlertDialog.Builder(a).setTitle("Playback log, newest first")
+                .setMessage(App.LOG.isEmpty() ? "Nothing has played yet." : android.text.TextUtils.join("\n", App.LOG)).setPositiveButton("Close", null).show());
         add("Version", BuildInfo.version(a), () -> { });
         boolean same = old.size() == rows.size();
         if (same) for (int i = 0; i < rows.size(); i++) same &= java.util.Arrays.equals(old.get(i), rows.get(i));
